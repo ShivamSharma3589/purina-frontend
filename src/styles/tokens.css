@@ -1,0 +1,55 @@
+
+:root {
+  /* WPP Media — light dashboard, navy header */
+  --nav-bg:         #001B3D;   /* WPP navy — header & ticker */
+  --nav-text:       #FFFFFF;
+
+  --bg-base:        #F2F5F8;   /* light blue-grey page bg */
+  --bg-surface:     #FFFFFF;   /* sidebar & panels */
+  --bg-panel:       #FFFFFF;
+  --bg-panel-hover: #F7F9FB;
+  --bg-elevated:    #FFFFFF;
+  --border:         rgba(0,0,0,0.07);
+  --border-strong:  rgba(0,0,0,0.13);
+  --glow-line:      rgba(0,27,61,0.06);
+
+  --text-primary:   #0D1F35;
+  --text-secondary: #4D6680;
+  --text-muted:     #95A8BC;
+  --text-heading:   #001B3D;
+
+  /* WPP navy as interactive accent */
+  --accent:         #001B3D;
+  --accent-dim:     rgba(0,27,61,0.07);
+  --accent-glow:    0 0 0 3px rgba(0,27,61,0.12);
+
+  /* Platform */
+  --google:     #4285F4;
+  --tiktok:     #FF0050;
+  --amazon:     #FF9900;
+  --pinterest:  #E60023;
+  --youtube:    #FF0000;
+  --chatgpt:    #10A37F;
+
+  /* Intent */
+  --awareness:     #8B5CF6;
+  --consideration: #3B82F6;
+  --purchase:      #10B981;
+
+  /* Momentum */
+  --rising:    #059669;
+  --stable:    #6B7280;
+  --declining: #DC2626;
+  --panel-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+
+  --sidebar-w:  230px;
+  --header-h:   60px;
+  --summary-h:  56px;
+  --ticker-h:   36px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --font: 'Segoe UI', system-ui, sans-serif;
+}
