@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useFilters } from '../context/FilterContext';
+import { useWindowParams } from './useEndpoint';
 import { applyFilters, type Signal } from '../lib/filters';
 
 export interface SignalRow extends Signal {
@@ -29,28 +30,18 @@ export interface SignalsEnvelope {
  * `useAccessibleSignals()` / `useFilteredSignals()` for that.
  */
 export function useSignals() {
-  const { period, customRange } = useFilters();
+  const { params, key } = useWindowParams();
   return useQuery<SignalsEnvelope>({
-    // customRange in the key so switching between preset / custom refetches
-    queryKey: ['signals', period, customRange?.start ?? null, customRange?.end ?? null],
-    queryFn: async () => {
-      const params: Record<string, string | number> = { trends: 1 };
-      if (customRange?.start && customRange?.end) {
-        params.start = customRange.start;
-        params.end   = customRange.end;
-      } else {
-        params.months = period;
-      }
-      return (await api.get('/api/signals', { params })).data;
-    },
-    staleTime: 5 * 60_000,
+    queryKey: ['signals', key],
+    queryFn: async () =>
+      (await api.get('/api/signals', { params: { ...params, trends: 1 } })).data,
   });
 }
 
 /**
- * Signals restricted to the current user's brand / market access. Owners see
- * everything. An empty `me.brands` / `me.markets` list is treated as "no
- * restriction" for that dimension.
+ * Signals restricted to the current user's brand / market access. Owners and
+ * admins see everything. For anyone else an empty `me.brands` / `me.markets`
+ * means no access at all — never unrestricted access.
  */
 export function useAccessibleSignals() {
   const q = useSignals();
@@ -58,18 +49,18 @@ export function useAccessibleSignals() {
 
   const signals = useMemo<SignalRow[]>(() => {
     const rows = q.data?.signals ?? [];
-    // No access restrictions for owners or viewers TODO revert back to owner
-    if (!me || me.role === 'viewer') return rows;
+    // Owners and admins see every market and brand.
+    if (me?.role === 'owner' || me?.role === 'admin') return rows;
+    if (!me) return [];
 
     const brandSet  = new Set(me.brands  ?? []);
     const marketSet = new Set(me.markets ?? []);
-    const hasBrandScope  = brandSet.size  > 0;
-    const hasMarketScope = marketSet.size > 0;
-    if (!hasBrandScope && !hasMarketScope) return rows;
+    // No scope granted at all means nothing to show, not everything.
+    if (brandSet.size === 0 && marketSet.size === 0) return [];
 
     return rows.filter((s) => {
-      if (hasBrandScope  && (!s.brand   || !brandSet.has(s.brand)))    return false;
-      if (hasMarketScope && (!s.country || !marketSet.has(s.country))) return false;
+      if (brandSet.size  && (!s.brand   || !brandSet.has(s.brand)))    return false;
+      if (marketSet.size && (!s.country || !marketSet.has(s.country))) return false;
       return true;
     });
   }, [q.data, me]);

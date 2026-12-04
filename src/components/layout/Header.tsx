@@ -1,47 +1,52 @@
-import { useEffect, useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { useFilterDispatch, useFilters, type FilterState } from '../../context/FilterContext';
-
+import { useEffect, useRef, useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import {
+  useFilterDispatch,
+  useFilters,
+  type FilterState,
+} from "../../context/FilterContext";
 
 // tab definitions for the main views in the application, used for navigation in the header
 const VIEW_TABS: { to: string; label: string }[] = [
-  { to: '/overview',        label: 'Overview' },
-  { to: '/intent-overview', label: 'Intent' },
-  { to: '/global',          label: 'Markets' },
-  { to: '/compare',         label: 'Brands' },
-  { to: '/categories',      label: 'Categories' },
-  { to: '/keywords',        label: '\u2630 Signals' },
+  { to: "/overview", label: "Overview" },
+  { to: "/intent-overview", label: "Intent" },
+  { to: "/global", label: "Markets" },
+  { to: "/compare", label: "Brands" },
+  { to: "/categories", label: "Categories" },
+  { to: "/keywords", label: "\u2630 Signals" },
 ];
 
-const PERIOD_OPTIONS: { value: FilterState['period']; label: string }[] = [
-  { value: 1, label: '1M' },
-  { value: 3, label: '3M' },
-  { value: 6, label: '6M' },
-  { value: 12, label: '12M' },
+const PERIOD_OPTIONS: { value: FilterState["period"]; label: string }[] = [
+  { value: 1, label: "1M" },
+  { value: 3, label: "3M" },
+  { value: 6, label: "6M" },
+  { value: 12, label: "12M" },
 ];
-
 
 // Function to generate initials from a name or email, used for user avatar display
 function initialsFrom(name?: string | null, email?: string | null): string {
-  const src = (name ?? email ?? '').trim();
-  if (!src) return '?';
+  const src = (name ?? email ?? "").trim();
+  if (!src) return "?";
   const parts = src.split(/[\s.@]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || src[0].toUpperCase();
+  return (
+    ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() ||
+    src[0].toUpperCase()
+  );
 }
 
 // Header component that renders the main application header, including navigation tabs, user menu, and other UI elements
 export default function Header() {
   const navigate = useNavigate();
-  const { user, me, signOut } = useAuth();
+  const { me, signOut } = useAuth();
   const filters = useFilters();
   const dispatchFilters = useFilterDispatch();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const [customOpen, setCustomOpen] = useState(false);
-  const [customFrom, setCustomFrom] = useState('');
-  const [customTo, setCustomTo] = useState('');
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
   const customRef = useRef<HTMLDivElement | null>(null);
 
   const customRange = filters.customRange;
@@ -49,10 +54,10 @@ export default function Header() {
   const customLabel = customRange
     ? (() => {
         const fmt = (iso: string) =>
-          new Date(iso).toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: 'short',
-            year: '2-digit',
+          new Date(iso).toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "2-digit",
           });
         return `${fmt(customRange.start)} \u2013 ${fmt(customRange.end)}`;
       })()
@@ -65,8 +70,8 @@ export default function Header() {
         setMenuOpen(false);
       }
     }
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
   }, [menuOpen]);
 
   useEffect(() => {
@@ -76,8 +81,8 @@ export default function Header() {
         setCustomOpen(false);
       }
     }
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
   }, [customOpen]);
 
   function toggleCustomPicker(e: React.MouseEvent) {
@@ -99,39 +104,43 @@ export default function Header() {
     if (!customFrom || !customTo) return;
     const from = new Date(customFrom);
     const to = new Date(customTo);
-    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) return;
-    dispatchFilters({ type: 'SET_RANGE', range: { start: customFrom, end: customTo } });
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to)
+      return;
+    dispatchFilters({
+      type: "SET_RANGE",
+      range: { start: customFrom, end: customTo },
+    });
     setCustomOpen(false);
   }
 
   function clearCustomRange() {
-    dispatchFilters({ type: 'SET_RANGE', range: undefined });
+    dispatchFilters({ type: "SET_RANGE", range: undefined });
     setCustomOpen(false);
   }
 
-  function selectPeriod(value: FilterState['period']) {
+  function selectPeriod(value: FilterState["period"]) {
     if (filters.customRange) {
-      dispatchFilters({ type: 'SET_RANGE', range: undefined });
+      dispatchFilters({ type: "SET_RANGE", range: undefined });
     }
     if (filters.period !== value) {
-      dispatchFilters({ type: 'SET_PERIOD', period: value });
+      dispatchFilters({ type: "SET_PERIOD", period: value });
     }
   }
 
-  const displayName = user?.name ?? user?.email ?? 'Guest';
-  const email = user?.email ?? '';
-  const role = me?.role ?? user?.role ?? 'viewer';
-  const canManage = role === 'owner' || role === 'admin';
-  const isOwner = role === 'owner';
+  const displayName = me?.name ?? me?.email ?? "Guest";
+  const email = me?.email ?? "";
+  const role = me?.role ?? "viewer";
+  const canManage = role === "owner" || role === "admin";
+  const isOwner = role === "owner";
 
   function openAdmin() {
     setMenuOpen(true);
-    navigate('/admin');
+    navigate("/admin");
   }
 
   function openArchitecture() {
     setMenuOpen(false);
-    navigate('/architecture');
+    navigate("/architecture");
   }
 
   async function handleSignOut() {
@@ -160,7 +169,7 @@ export default function Header() {
               <button
                 key={p.value}
                 type="button"
-                className={`period-tab${active ? ' active' : ''}`}
+                className={`period-tab${active ? " active" : ""}`}
                 data-period={p.value}
                 onClick={() => selectPeriod(p.value)}
               >
@@ -171,14 +180,14 @@ export default function Header() {
           <div className="period-custom-wrap" ref={customRef}>
             <button
               type="button"
-              className={`period-tab${isCustomActive ? ' active' : ''}`}
+              className={`period-tab${isCustomActive ? " active" : ""}`}
               id="period-custom-btn"
               onClick={toggleCustomPicker}
             >
-              {customLabel ?? 'Custom'} &#8964;
+              {customLabel ?? "Custom"} &#8964;
             </button>
             <div
-              className={`period-custom-dropdown${customOpen ? ' open' : ''}`}
+              className={`period-custom-dropdown${customOpen ? " open" : ""}`}
               id="period-custom-dropdown"
             >
               <div className="pcd-title">Custom date range</div>
@@ -231,7 +240,9 @@ export default function Header() {
             <NavLink
               key={t.to}
               to={t.to}
-              className={({ isActive }) => `view-btn${isActive ? ' active' : ''}`}
+              className={({ isActive }) =>
+                `view-btn${isActive ? " active" : ""}`
+              }
             >
               {t.label}
             </NavLink>
@@ -247,20 +258,30 @@ export default function Header() {
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
           >
-            <div className="user-avatar" id="user-avatar">{initialsFrom(displayName, email)}</div>
-            <span className="user-display-name" id="user-display-name">{displayName}</span>
+            <div className="user-avatar" id="user-avatar">
+              {initialsFrom(displayName, email)}
+            </div>
+            <span className="user-display-name" id="user-display-name">
+              {displayName}
+            </span>
             <span className="user-chevron">&#8964;</span>
           </button>
           <div
             className="user-dropdown"
             id="user-dropdown"
             role="menu"
-            style={{ display: menuOpen ? 'block' : 'none' }}
+            style={{ display: menuOpen ? "block" : "none" }}
           >
             <div className="user-dropdown-info">
-              <div className="ud-name" id="ud-name">{displayName}</div>
-              <div className="ud-email" id="ud-email">{email}</div>
-              <div className="ud-role" id="ud-role">{role.charAt(0).toUpperCase() + role.slice(1)}</div>
+              <div className="ud-name" id="ud-name">
+                {displayName}
+              </div>
+              <div className="ud-email" id="ud-email">
+                {email}
+              </div>
+              <div className="ud-role" id="ud-role">
+                {role.charAt(0).toUpperCase() + role.slice(1)}
+              </div>
             </div>
             <div className="user-dropdown-divider"></div>
             {canManage && (

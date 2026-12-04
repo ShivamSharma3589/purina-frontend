@@ -1,90 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as d3 from 'd3';
 import { feature, mesh } from 'topojson-client';
 import type { FeatureCollection, Feature } from 'geojson';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from '../../scripts/countries-110m.json';
-import { api } from '../../lib/api';
 import { fmtVolume } from '../../lib/format';
-import { useFilters } from '../../context/FilterContext';
-import { COUNTRY_DATA, type CountryDataMap } from './globalData';
+import type { CountryDataMap } from './globalData';
 
-interface CountrySignalRow {
-  country_code: string;
-  volume_current: number;
-  delta_pct: number;
-}
-
-let worldCache: Topology | null = null;
-
-async function loadWorld(): Promise<Topology | null> {
-  if (worldCache) return worldCache;
-  worldCache = worldAtlas as unknown as Topology;
-  return worldCache;
-}
-
-async function loadCountryOverride(
-  months: number,
-  range?: { start: string; end: string },
-): Promise<CountryDataMap> {
-  try {
-    const params: Record<string, string | number> =
-      range?.start && range?.end
-        ? { start: range.start, end: range.end }
-        : { months };
-    const { data } = await api.get('/api/country-signals', { params });
-    const rows: CountrySignalRow[] | undefined = data?.rows;
-    if (!rows?.length) return COUNTRY_DATA;
-
-    const overridden: CountryDataMap = {};
-    for (const [id, base] of Object.entries(COUNTRY_DATA)) {
-      const match = rows.find(r => r.country_code === base.code);
-      overridden[id] = match
-        ? { ...base, volume: match.volume_current, delta: match.delta_pct }
-        : base;
-    }
-    return overridden;
-  } catch {
-    return COUNTRY_DATA;
-  }
-}
-
-/**
- * Fetches the country-level demand map, honouring the header's active
- * time window (preset months or custom range).
- */
-export function useCountryData(months = 1): CountryDataMap {
-  const { customRange } = useFilters();
-  const [data, setData] = useState<CountryDataMap>(COUNTRY_DATA);
-  const rangeKey = customRange ? `${customRange.start}:${customRange.end}` : '';
-  useEffect(() => {
-    let cancelled = false;
-    loadCountryOverride(months, customRange).then(d => {
-      if (!cancelled) setData(d);
-    });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [months, rangeKey]);
-  return data;
-}
+// The atlas is a static import: nothing to fetch, nothing to cache.
+const world = worldAtlas as unknown as Topology;
 
 export default function WorldMap({ countryData }: { countryData: CountryDataMap }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const tooltipRef   = useRef<HTMLDivElement>(null);
-  const [world, setWorld] = useState<Topology | null>(worldCache);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (world) return;
-    let cancelled = false;
-    loadWorld().then(w => {
-      if (cancelled) return;
-      if (!w) setFailed(true);
-      else setWorld(w);
-    });
-    return () => { cancelled = true; };
-  }, [world]);
-
   const maxVol = useMemo(
     () => d3.max(Object.values(countryData), d => d.volume) ?? 1,
     [countryData],
@@ -92,7 +20,7 @@ export default function WorldMap({ countryData }: { countryData: CountryDataMap 
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || !world) return;
+    if (!container) return;
 
     container.innerHTML = '';
     const rect = container.getBoundingClientRect();
@@ -259,18 +187,7 @@ export default function WorldMap({ countryData }: { countryData: CountryDataMap 
     svg.call(zoom as never);
 
     return () => { container.innerHTML = ''; };
-  }, [world, countryData, maxVol]);
-
-  if (failed) {
-    return (
-      <div className="map-canvas-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ color: '#95A8BC', fontSize: 13, textAlign: 'center' }}>
-          <div style={{ fontSize: 28 }}>🌐</div>
-          <div>World map requires an internet connection.</div>
-        </div>
-      </div>
-    );
-  }
+  }, [countryData, maxVol]);
 
   return (
     <>

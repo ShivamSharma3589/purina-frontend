@@ -1,7 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../lib/api';
-import { useFilters } from '../context/FilterContext';
-
+import { useWindowedEndpoint } from './useEndpoint';
 
 export interface PlatformPulseRow {
   platform: string;
@@ -41,31 +38,11 @@ export interface SignalMomentumRow {
   delta_pct: number;
 }
 
-interface Envelope<T> { source: string; rows: T[] }
+export const usePlatformPulse = () =>
+  useWindowedEndpoint<PlatformPulseRow>('/api/platform-pulse', 'platform-pulse');
 
-/**
- * Factory for dashboard endpoints that mirror the header's active time window.
- * The endpoint receives `months` (preset) OR `start`/`end` (custom range) so
- * the backend returns data aligned with what the user picked.
- */
-function makeHook<T>(path: string, key: string) {
-  return function useEndpoint() {
-    const { period, customRange } = useFilters();
-    const rangeKey = customRange ? `${customRange.start}:${customRange.end}` : '';
-    return useQuery<Envelope<T>>({
-      queryKey: [key, period, rangeKey],
-      queryFn: async () => {
-        const params: Record<string, string | number> =
-          customRange?.start && customRange?.end
-            ? { start: customRange.start, end: customRange.end }
-            : { months: period };
-        return (await api.get(path, { params })).data;
-      },
-      staleTime: 5 * 60_000,
-    });
-  };
-}
+export const useIntentFunnel = () =>
+  useWindowedEndpoint<IntentFunnelRow>('/api/intent-funnel', 'intent-funnel');
 
-export const usePlatformPulse  = makeHook<PlatformPulseRow>('/api/platform-pulse',  'platform-pulse');
-export const useIntentFunnel   = makeHook<IntentFunnelRow>('/api/intent-funnel',    'intent-funnel');
-export const useSignalMomentum = makeHook<SignalMomentumRow>('/api/signal-momentum', 'signal-momentum');
+export const useSignalMomentum = () =>
+  useWindowedEndpoint<SignalMomentumRow>('/api/signal-momentum', 'signal-momentum');

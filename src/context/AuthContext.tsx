@@ -5,120 +5,98 @@ import {
   useEffect,
   useState,
   type ReactNode,
-} from 'react';
-import { api } from '../lib/api';
+} from "react";
+import { api } from "../lib/api";
 
-type Status = 'loading' | 'signed-out' | 'ready';
+type Status = "loading" | "signed-out" | "ready";
 
-export interface SessionUser {
-  provider: 'google';
-  sub: string;
-  email: string;
-  name: string;
-  role: 'owner' | 'admin' | 'viewer';
-}
+export type Role = "owner" | "admin" | "viewer";
 
+/** The signed-in user, exactly as `GET /api/me` returns it. */
 export interface Me {
   email: string;
-  name: string;
-  role: SessionUser['role'];
-  markets: string[];
-  brands: string[];
+  name: string | null;
+  role: Role | null;
+  markets: string[] | null;
+  brands: string[] | null;
+  identity_provider?: string | null;
+  created_at?: string | null;
 }
 
 interface AuthState {
   status: Status;
-  user: SessionUser | null;
   me: Me | null;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
-  loginUrl: (provider: 'google', next?: string) => string;
+  loginUrl: (provider: "google", next?: string) => string;
 }
-
-const initial: AuthState = {
-  status: 'loading',
-  user: null,
-  me: null,
-  refresh: async () => {},
-  signOut: async () => {},
-  loginUrl: () => '#',
-};
 
 const AuthCtx = createContext<AuthState | null>(null);
 
-function loginUrl(provider: 'google', next?: string): string {
+const initial: AuthState = {
+  status: "loading",
+  me: null,
+  refresh: async () => {},
+  signOut: async () => {},
+  loginUrl: () => "#",
+};
+
+function loginUrl(provider: "google", next?: string): string {
   const base = `/auth/login/${provider}`;
   return next ? `${base}?next=${encodeURIComponent(next)}` : base;
 }
 
+/**
+ * Session state for the whole app.
+ *
+ * `GET /api/me` is the single source of truth: it answers 200 only for a
+ * session cookie that still maps to an authorised user, and 401 otherwise, so
+ * there is nothing to reconcile between two endpoints.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<Status>('loading');
-  const [user, setUser] = useState<SessionUser | null>(null);
+  const [status, setStatus] = useState<Status>("loading");
   const [me, setMe] = useState<Me | null>(null);
 
   const refresh = useCallback(async () => {
-     if (import.meta.env.DEV) {
-        setUser({ provider: 'google', sub: 'dev', email: 'dev@wppmedia.com', name: 'Samaira', role: 'viewer' });
-        setMe({ email: 'dev@wppmedia.com', name: 'Samaira', role: 'viewer', markets: ['UK'], brands: ['Purina'] });
-        setStatus('ready');
-        return;
-    }
     try {
-      
-      const { data } = await api.get('/auth/session');
-      if (!data?.authenticated) {
-        setUser(null);
-        setMe(null);
-        setStatus('signed-out');
-        return;
-      }
-      setUser(data.user as SessionUser);
-      try {
-        const meRes = await api.get('/api/me');
-        setMe(meRes.data as Me);
-        setStatus('ready');
-      } catch {
-        // Authenticated upstream but not authorised — treat as signed out.
-        setMe(null);
-        setStatus('signed-out');
-      }
+      const { data } = await api.get<Me>("/api/me");
+      setMe(data);
+      setStatus("ready");
     } catch {
-      setUser(null);
       setMe(null);
-      setStatus('signed-out');
+      setStatus("signed-out");
     }
   }, []);
 
   const signOut = useCallback(async () => {
     try {
-      await api.post('/auth/logout');
+      await api.post("/auth/logout");
     } finally {
-      setUser(null);
       setMe(null);
-      setStatus('signed-out');
+      setStatus("signed-out");
     }
   }, []);
 
   useEffect(() => {
     void refresh();
-    const onUnauth = () => {
-      setUser(null);
+    // The axios interceptor fires this when any request comes back 401, e.g.
+    // the session expired or access was revoked while the tab was open.
+    const onUnauthenticated = () => {
       setMe(null);
-      setStatus('signed-out');
+      setStatus("signed-out");
     };
-    window.addEventListener('auth:unauthenticated', onUnauth);
-    return () => window.removeEventListener('auth:unauthenticated', onUnauth);
+    window.addEventListener("auth:unauthenticated", onUnauthenticated);
+    return () =>
+      window.removeEventListener("auth:unauthenticated", onUnauthenticated);
   }, [refresh]);
 
   return (
-    <AuthCtx.Provider value={{ status, user, me, refresh, signOut, loginUrl }}>
+    <AuthCtx.Provider value={{ status, me, refresh, signOut, loginUrl }}>
       {children}
     </AuthCtx.Provider>
   );
 }
 
 export function useAuth(): AuthState {
-  const v = useContext(AuthCtx);
-  if (!v) return initial;
-  return v;
+  return useContext(AuthCtx) ?? initial;
 }

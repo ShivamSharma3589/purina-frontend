@@ -1,16 +1,15 @@
 import { useState } from 'react';
 import GlobalFilterBar from '../components/panels/GlobalFilterBar';
 import ModeToggle, { type Mode } from '../components/panels/ModeToggle';
-import WorldMap, { useCountryData } from '../components/charts/WorldMap';
+import WorldMap from '../components/charts/WorldMap';
 import MarketRankingChart from '../components/charts/MarketRankingChart';
 import MarketTrendChart from '../components/charts/MarketTrendChart';
 import IntentMixByMarketChart from '../components/charts/IntentMixByMarketChart';
 import PlatformSplitByMarketChart from '../components/charts/PlatformSplitByMarketChart';
-import { useFilters } from '../context/FilterContext';
+import { useCountryData } from '../hooks/useCountrySignals';
 
 export default function GlobalView() {
-  const { period } = useFilters();
-  const countryData = useCountryData(period);
+  const countryData = useCountryData();
 
   const [rankingMode,  setRankingMode]  = useState<Mode>('volume');
   const [intentMode,   setIntentMode]   = useState<Mode>('volume');

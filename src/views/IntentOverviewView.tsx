@@ -2,10 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import type { ChartData, ChartOptions } from 'chart.js';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../lib/api';
 import { INTENT_CONFIG } from '../config/intentConfig';
 import { fmtVolume } from '../lib/format';
+import { useOptionalEndpoint } from '../hooks/useEndpoint';
 import { useAccessibleSignals } from '../hooks/useSignals';
 
 // ── Palette shared across all charts ─────────────────────────────
@@ -32,22 +31,6 @@ function buildQS(f: Filters): string {
   if (f.brand   && f.brand   !== 'all') p.set('brand',   f.brand);
   const s = p.toString();
   return s ? '?' + s : '';
-}
-
-function useOptionalEndpoint<T>(path: string, key: string, qs: string) {
-  return useQuery<T[] | null>({
-    queryKey: [key, qs],
-    queryFn: async () => {
-      try {
-        const { data } = await api.get(path + qs);
-        return (data?.rows?.length ? data.rows : null) as T[] | null;
-      } catch {
-        return null;
-      }
-    },
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
 }
 
 // ── Fallback data (mirrors reference intent-overview.js) ─────────
