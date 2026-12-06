@@ -1,7 +1,7 @@
 import { useAuth } from "../../context/AuthContext";
 
 export default function LoginScreen() {
-  const { loginUrl } = useAuth();
+  const { loginUrl, reason } = useAuth();
 
   const params = new URLSearchParams(window.location.search);
   const error = params.get("error");
@@ -27,7 +27,9 @@ export default function LoginScreen() {
   };
   const message = error
     ? (errorMessages[error] ?? errorDescription ?? `Sign-in failed (${error}).`)
-    : "";
+    : reason === "expired"
+      ? "Your session ended. Sign in again to pick up where you left off."
+      : "";
 
   return (
     <div id="login-screen">

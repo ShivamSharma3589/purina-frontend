@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AppShell from "./components/layout/AppShell";
+import RequireRole from "./components/auth/RequireRole";
 
 const OverviewView = lazy(() => import("./views/OverviewView"));
 const IntentOverviewView = lazy(() => import("./views/IntentOverviewView"));
@@ -32,7 +33,14 @@ export const router = createBrowserRouter([
       { path: "keywords", element: withSuspense(KeywordsView) },
       { path: "chat", element: withSuspense(ChatView) },
       { path: "architecture", element: withSuspense(ArchitectureView) },
-      { path: "admin", element: withSuspense(AdminPanel) },
+      {
+        path: "admin",
+        element: (
+          <RequireRole roles={["owner", "admin"]}>
+            {withSuspense(AdminPanel)}
+          </RequireRole>
+        ),
+      },
     ],
   },
 ]);

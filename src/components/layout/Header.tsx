@@ -38,7 +38,7 @@ function initialsFrom(name?: string | null, email?: string | null): string {
 // Header component that renders the main application header, including navigation tabs, user menu, and other UI elements
 export default function Header() {
   const navigate = useNavigate();
-  const { me, signOut } = useAuth();
+  const { me, signOut, signOutError } = useAuth();
   const filters = useFilters();
   const dispatchFilters = useFilterDispatch();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -144,8 +144,8 @@ export default function Header() {
   }
 
   async function handleSignOut() {
-    setMenuOpen(false);
-    await signOut();
+    const ok = await signOut();
+    if (ok) setMenuOpen(false);
   }
 
   return (
@@ -315,6 +315,11 @@ export default function Header() {
             >
               &#8594; Sign out
             </button>
+            {signOutError && (
+              <div className="login-error" style={{ padding: "8px 12px" }}>
+                {signOutError}
+              </div>
+            )}
           </div>
         </div>
       </div>
