@@ -262,7 +262,7 @@ function makeBreakdownOptions(dim: Dim, isVol: boolean, drillInto: (d: Dim, k: s
         mode: 'index',
         callbacks: {
           label: (item: TooltipItem<'bar'>) => {
-            const v = item.parsed.x;
+            const v = item.parsed.x ?? 0;
             return isVol
               ? `  ${item.dataset.label}: ${v}%`
               : `  ${item.dataset.label}: ${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
@@ -457,7 +457,7 @@ function MomentumMixChart({ signals, dim }: { signals: SignalRow[]; dim: Dim }) 
           mode: 'index',
           callbacks: {
             label: (item: TooltipItem<'bar'>) => {
-              const v = item.parsed.x;
+              const v = item.parsed.x ?? 0;
               return isVol
                 ? `  ${item.dataset.label}: ${v}%`
                 : `  ${item.dataset.label}: ${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
