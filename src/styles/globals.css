@@ -3988,3 +3988,47 @@ th.sorted .sort-icon { opacity: 1; }
   .chat-panel { width: calc(100vw - 24px); right: 12px; bottom: 80px; }
   .chat-fab   { right: 16px; bottom: 20px; }
 }
+
+/* ── Route loading fallback ─────────────────────────────────────── */
+.route-loader {
+  flex: 1;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.route-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: route-spin 0.75s linear infinite;
+}
+
+.route-loader-label {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+@keyframes route-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Respect a reduced-motion preference: fade instead of spin. */
+@media (prefers-reduced-motion: reduce) {
+  .route-spinner {
+    animation: route-pulse 1.4s ease-in-out infinite;
+    border-top-color: var(--border-strong);
+    background: var(--accent-dim);
+  }
+  @keyframes route-pulse {
+    0%, 100% { opacity: 0.35; }
+    50%      { opacity: 1; }
+  }
+}

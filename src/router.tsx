@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AppShell from "./components/layout/AppShell";
 import RequireRole from "./components/auth/RequireRole";
+import RouteLoader from "./components/common/RouteLoader";
 
 const OverviewView = lazy(() => import("./views/OverviewView"));
 const IntentOverviewView = lazy(() => import("./views/IntentOverviewView"));
@@ -14,8 +15,8 @@ const ArchitectureView = lazy(() => import("./views/ArchitectureView"));
 const AdminPanel = lazy(() => import("./components/admin/AdminPanel"));
 
 const withSuspense = (Component: React.ComponentType) => (
-  <Suspense fallback={<div className="loading-fallback">Loading...</div>}>
-    <Component />
+  <Suspense fallback={<RouteLoader />}>
+    <RouteLoader />
   </Suspense>
 );
 
