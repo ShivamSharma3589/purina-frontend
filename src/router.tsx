@@ -16,7 +16,7 @@ const AdminPanel = lazy(() => import("./components/admin/AdminPanel"));
 
 const withSuspense = (Component: React.ComponentType) => (
   <Suspense fallback={<RouteLoader />}>
-    <RouteLoader />
+    <Component />
   </Suspense>
 );
 
